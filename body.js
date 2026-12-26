@@ -2,7 +2,7 @@
 // Alles rekent in het vak van RIG (art.js): midden x = 80, vloer y = 152, kin rond y = 77.
 const Body = (() => {
   const sheet = new Image();
-  sheet.src = 'sprites/sjaak-lijf.png?v=1';
+  sheet.src = 'sprites/sjaak-lijf.png?v=2';
   // x, w, h = plek in de sheet; a en b = bovenste en onderste gewricht; s = schaal
   const PART = {
     romp: { x: 0, w: 76, h: 109, a: [38, 7], b: [38, 109], s: 0.6 },
@@ -11,7 +11,9 @@ const Body = (() => {
     onderUit: { x: 124, w: 22, h: 52, a: [11, 6], b: [11, 48], s: 0.56 },
     gloveIn: { x: 148, w: 40, h: 53, a: [19, 48], b: [19, 16], s: 0.74 },
     gloveUit: { x: 190, w: 40, h: 53, a: [19, 48], b: [19, 16], s: 0.74 },
-    vuist: { x: 232, w: 109, h: 92, a: [54, 46], b: [54, 47], s: 1 }
+    vuist: { x: 232, w: 109, h: 92, a: [54, 46], b: [54, 47], s: 1 },
+    gloveDuim: { x: 343, w: 35, h: 53, a: [18, 48], b: [18, 16], s: 0.74 },
+    stoot: { x: 380, w: 102, h: 95, a: [42, 55], b: [82, 20], s: 1 }
   };
   const EDGE = '#4a1028', SHOULDER = { L: [61.5, 86.5], R: [98.5, 86.5] };
 
@@ -71,14 +73,14 @@ const Body = (() => {
         const a = block && o.block?.[k] || o[k];
         if (a.front) forearm(ctx, a, k);
         if (a.fist) {
-          const p = PART.vuist, s = a.fist / p.w;
-          ctx.save(); ctx.translate(...a.g); ctx.scale(k === 'R' ? -s : s, s);
-          ctx.drawImage(sheet, p.x, 0, p.w, p.h, -p.w / 2, -p.h / 2, p.w, p.h);
+          const p = PART[a.view], s = a.fist / p.w;
+          ctx.save(); ctx.translate(...a.g); ctx.scale(k === 'R' ? s : -s, s);
+          ctx.drawImage(sheet, p.x, 0, p.w, p.h, -p.a[0], -p.a[1], p.w, p.h);
           ctx.restore();
           continue;
         }
         // Van buiten gezien wijst de duim van het hoofd af, van binnen gezien ernaartoe
-        const z = a.z || 1, p = { ...(a.in ? PART.gloveIn : PART.gloveUit) }, w = wrist(a.e, a.g, z);
+        const z = a.z || 1, p = { ...(a.duim ? PART.gloveDuim : a.in ? PART.gloveIn : PART.gloveUit) }, w = wrist(a.e, a.g, z);
         p.s *= z;
         limb(ctx, p, ...w, ...a.g, a.in ? k === 'R' : k === 'L');
       }

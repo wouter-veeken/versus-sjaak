@@ -213,7 +213,9 @@ function shadow(x, y, w) { ctx.fillStyle = 'rgba(10,8,40,.35)'; ctx.beginPath();
 const lower = () => $('title').hidden ? 0 : 24;
 function drawSjaak() {
   const pose = S.flinch > 0 ? POSE.hit : S.pose ?? POSE.idle;
-  const cw = Art.heads.naturalWidth / 3, rig = RIG[pose];
+  const cw = Art.heads.naturalWidth / 3, base = RIG[pose];
+  // Stoot: eerst halverwege, dan vol in beeld, en weer terug
+  const rig = base.half && (S.t < 80 || S.t > 330) ? { ...base, R: base.half } : base;
   let x = W / 2, y = feet + lower(), sc = 1;
   const wob = Math.sin(G.clock / 260);
   if (S.mode === 'idle' || S.mode === 'title' || S.mode === 'intro') { x += Math.sin(G.clock / 520) * 5; y += Math.round(Math.abs(wob) * -2); }
