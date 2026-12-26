@@ -7,7 +7,7 @@ const FLOOR = 152;  // vloer in het vak van het lijf
 const BODY = 0.86;  // schaal van lijf en handschoenen
 // Per houding: kin h (x, y, draaiing) en per arm L/R de elleboog e en handschoen g.
 // front = onderarm voor het hoofd langs, in = binnenkant van de hand zichtbaar, z = vergroting,
-// duim = zijkant met de duim, fist = breedte van een losse vuist naar de speler toe (view = welk beeld),
+// duim / pink = zijkant met de duim of de pink, fist = breedte van een losse vuist naar de speler toe (view = welk beeld),
 // half = de arm halverwege de stoot, block = waar de armen heen gaan als hij een stoot blokt.
 // De stoot komt altijd van R (rechts in beeld); voor links spiegelt het spel de hele houding.
 const RIG = (() => {
@@ -15,14 +15,14 @@ const RIG = (() => {
   const upL = { e: [51, 98], g: [65, 46], front: 1, z: 1.15 }, upR = { e: [109, 98], g: [95, 46], front: 1, z: 1.15 };
   return [
     { h: [80, 78, 0], L: guardL, R: guardR, block: { L: upL, R: upR } },
-    { h: [75, 77, -.05], L: guardL, R: { e: [124, 90], g: [137, 42], in: 1 }, block: { L: upL } },
+    { h: [75, 77, -.05], L: guardL, R: { e: [124, 90], g: [137, 42], pink: 1, z: 1.1 }, block: { L: upL } },
     { h: [68, 80, -.08], L: guardL, R: { e: [120, 98], g: [144, 60], z: 1.35 }, block: { L: upL } },
     { h: [74, 78, -.06], L: { e: [46, 102], g: [36, 78] }, R: { e: [112, 98], g: [106, 102], fist: 62, view: 'vuist' },
       half: { e: [128, 82], g: [116, 98], fist: 50, view: 'stoot' } },
     { h: [80, 76, .05], L: { e: [44, 97], g: [15, 78], in: 1 }, R: { e: [116, 97], g: [145, 78], in: 1 } },
     { h: [75, 79, -.12], L: { e: [48, 103], g: [38, 132] }, R: { e: [121, 100], g: [131, 54], duim: 1 } },
     { h: [88, 77, .2], L: { e: [44, 98], g: [22, 112], in: 1 }, R: { e: [115, 100], g: [139, 112], in: 1 } },
-    { h: [80, 97, .1], L: { e: [44, 118], g: [31, 138] }, R: { e: [116, 118], g: [129, 138] }, sit: 1 },
+    { h: [80, 97, .1], L: { e: [44, 118], g: [31, 138], pink: 1 }, R: { e: [116, 118], g: [129, 138], pink: 1 }, sit: 1 },
     { h: [80, 78, 0], L: { e: [41, 78], g: [22, 30], in: 1 }, R: { e: [119, 78], g: [138, 30], in: 1 } }
   ];
 })();

@@ -2,7 +2,7 @@
 // Alles rekent in het vak van RIG (art.js): midden x = 80, vloer y = 152, kin rond y = 77.
 const Body = (() => {
   const sheet = new Image();
-  sheet.src = 'sprites/sjaak-lijf.png?v=2';
+  sheet.src = 'sprites/sjaak-lijf.png?v=3';
   // x, w, h = plek in de sheet; a en b = bovenste en onderste gewricht; s = schaal
   const PART = {
     romp: { x: 0, w: 76, h: 109, a: [38, 7], b: [38, 109], s: 0.6 },
@@ -13,7 +13,8 @@ const Body = (() => {
     gloveUit: { x: 190, w: 40, h: 53, a: [19, 48], b: [19, 16], s: 0.74 },
     vuist: { x: 232, w: 109, h: 92, a: [54, 46], b: [54, 47], s: 1 },
     gloveDuim: { x: 343, w: 35, h: 53, a: [18, 48], b: [18, 16], s: 0.74 },
-    stoot: { x: 380, w: 102, h: 95, a: [42, 55], b: [82, 20], s: 1 }
+    stoot: { x: 380, w: 102, h: 95, a: [42, 55], b: [82, 20], s: 1 },
+    glovePink: { x: 484, w: 30, h: 53, a: [15, 48], b: [15, 16], s: 0.74 }
   };
   const EDGE = '#4a1028', SHOULDER = { L: [61.5, 86.5], R: [98.5, 86.5] };
 
@@ -80,7 +81,7 @@ const Body = (() => {
           continue;
         }
         // Van buiten gezien wijst de duim van het hoofd af, van binnen gezien ernaartoe
-        const z = a.z || 1, p = { ...(a.duim ? PART.gloveDuim : a.in ? PART.gloveIn : PART.gloveUit) }, w = wrist(a.e, a.g, z);
+        const z = a.z || 1, p = { ...(a.pink ? PART.glovePink : a.duim ? PART.gloveDuim : a.in ? PART.gloveIn : PART.gloveUit) }, w = wrist(a.e, a.g, z);
         p.s *= z;
         limb(ctx, p, ...w, ...a.g, a.in ? k === 'R' : k === 'L');
       }
