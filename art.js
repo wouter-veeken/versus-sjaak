@@ -144,6 +144,6 @@ const Art = (() => {
 
   // accessory: optionele laag op het hoofd, een functie (ctx) => {} met (0,0) op de kin
   const heads = new Image();
-  heads.src = 'sprites/sjaak-hoofd.png?v=2';
+  heads.src = 'sprites/sjaak-hoofd.png?v=3';
   return { heads, body: RIG.map(body), gloves: RIG.map(gloves), accessory: null, player: [player(0), player(1), player(2)], background };
 })();
