@@ -11,14 +11,15 @@ const BODY = 0.86;  // schaal van lijf en handschoenen
 // half = de arm halverwege de stoot, block = waar de armen heen gaan als hij een stoot blokt.
 // De stoot komt altijd van R (rechts in beeld); voor links spiegelt het spel de hele houding.
 const RIG = (() => {
-  // Dekking: handpalmen naar zijn gezicht, dus wij zien de pinkzijde; blokken: ruggen van de handen naar ons toe
+  // Dekking: handpalmen naar zijn gezicht, dus wij zien de pinkzijde.
+  // Regel: bij een geheven arm met de elleboog naar buiten steekt de duim nooit naar buiten (dus geen gloveUit)
   const guardL = { e: [50, 107], g: [58, 74], front: 1, view: 'glovePink' }, guardR = { e: [110, 107], g: [102, 74], front: 1, view: 'glovePink' };
-  const upL = { e: [51, 98], g: [65, 46], front: 1, z: 1.15, view: 'gloveUit' }, upR = { e: [109, 98], g: [95, 46], front: 1, z: 1.15, view: 'gloveUit' };
+  const upL = { e: [51, 98], g: [65, 46], front: 1, z: 1.15, view: 'glovePink' }, upR = { e: [109, 98], g: [95, 46], front: 1, z: 1.15, view: 'glovePink' };
   return [
     { h: [80, 78, 0], L: guardL, R: guardR, block: { L: upL, R: upR } },
     { h: [75, 77, -.05], L: guardL, R: { e: [124, 90], g: [137, 42], z: 1.1, view: 'glovePink' }, block: { L: upL } },
-    { h: [68, 80, -.08], L: guardL, R: { e: [120, 98], g: [144, 60], z: 1.35, view: 'gloveUit' }, block: { L: upL } },
-    { h: [74, 78, -.06], L: { e: [46, 102], g: [36, 78], view: 'gloveUit' }, R: { e: [112, 98], g: [106, 102], fist: 62, view: 'vuist' },
+    { h: [68, 80, -.08], L: guardL, R: { e: [120, 98], g: [143, 60], z: 1.5, view: 'glovePink' }, block: { L: upL } },
+    { h: [74, 78, -.06], L: { e: [46, 102], g: [36, 78], view: 'glovePink' }, R: { e: [112, 98], g: [106, 102], fist: 62, view: 'vuist' },
       half: { e: [106, 90], g: [123, 104], fist: 50, view: 'stoot' } },
     { h: [80, 76, .05], L: { e: [44, 97], g: [15, 78], view: 'gloveIn' }, R: { e: [116, 97], g: [145, 78], view: 'gloveIn' } },
     { h: [75, 79, -.12], L: { e: [48, 103], g: [38, 132], view: 'gloveUit' }, R: { e: [121, 100], g: [131, 54], view: 'glovePink' } },
