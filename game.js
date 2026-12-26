@@ -222,25 +222,26 @@ function drawSjaak() {
   if (S.mode === 'strike') { const k = Math.min(1, S.t / 130); y += 22 * k; x += side * 7 * (1 - k); sc = 1 + 0.22 * k; }
   if (S.flinch > 0) { x += S.flip ? 5 : -5; y -= 2; }
   if (pose === POSE.win) y -= Math.abs(Math.sin(G.clock / 170)) * 9;
-  shadow(W / 2 + (x - W / 2), feet + lower() + 1, 40);
+  shadow(W / 2 + (x - W / 2), feet + lower() + 1, 32);
   const flip = (S.mode === 'tell' || S.mode === 'strike' || S.flinch > 0) && S.flip;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -sc : sc, sc);
   if (S.guard > 200) ctx.translate(0, -2);
-  const layer = (normal, block) => ctx.drawImage(S.guard > 0 && block[pose] || normal[pose], -80 * BODY, -146 * BODY, CELL * BODY, CELL * BODY);
-  layer(Art.body, Art.blockBody);
+  const block = S.guard > 0, inBody = f => { ctx.save(); ctx.scale(BODY, BODY); ctx.translate(-80, -FLOOR); f(ctx, rig, block); ctx.restore(); };
+  if (!Body.ready || !cw) { ctx.restore(); return; }
+  inBody(Body.back);
   ctx.save();
-  ctx.translate((rig.h[0] - 80) * BODY, (rig.h[1] - 146) * BODY);
+  ctx.translate((rig.h[0] - 80) * BODY, (rig.h[1] - FLOOR) * BODY);
   ctx.rotate(rig.h[2] + (S.mode === 'idle' ? wob * 0.03 : 0));
-  if (cw) ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -CHIN, HEAD, HEAD);
+  ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -CHIN, HEAD, HEAD);
   Art.accessory?.(ctx);
   ctx.restore();
-  layer(Art.gloves, Art.blockGloves);
+  inBody(Body.front);
   ctx.restore();
   // Uitroepteken boven de vuist die eraan komt
   if (S.mode === 'tell') {
-    const [gx, gy, r] = rig.R, up = Math.abs(Math.sin(G.clock / 90)) * 3;
-    text('!', Math.max(8, Math.min(W - 8, x + side * (gx - 80) * BODY)), y + (gy - r - (rig.finger ? 24 : 9) - 146) * BODY - up, 13, '#ffd23f', 'center', '#b3202a');
+    const [gx, gy] = rig.R.g, up = Math.abs(Math.sin(G.clock / 90)) * 3;
+    text('!', Math.max(8, Math.min(W - 8, x + side * (gx - 80) * BODY)), y + (gy - 40 - FLOOR) * BODY - up, 13, '#ffd23f', 'center', '#b3202a');
   }
   if (pose === POSE.down) for (let i = 0; i < 4; i++) {
     const a = G.clock / 300 + i * Math.PI / 2;
