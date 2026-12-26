@@ -11,7 +11,7 @@ function resize() {
   H = Math.round(W * vh / w);
   K = Math.max(1, Math.ceil(w * Math.min(devicePixelRatio || 1, 3) / W));
   canvas.width = W * K; canvas.height = H * K;
-  feet = Math.round(H * 0.75);
+  feet = Math.round(H * 0.785);
   bg = Art.background(W, H, feet);
 }
 addEventListener('resize', resize); resize();
@@ -209,8 +209,27 @@ function text(s, x, y, size, col = '#fff', align = 'center', edge = '#14102b') {
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(10,8,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y, w, w / 6, 0, 0, 7); ctx.fill(); }
+// De pompon slingert mee met zijn bewegingen; bij een knock-out vliegt de muts af en landt hij scheef
+const Hat = { a: 0, v: 0, x: 0, t: 0 };
+function hat(x, flip) {
+  const dt = Math.min(40, G.clock - Hat.t) / 1000, dx = x - Hat.x;
+  Hat.t = G.clock; Hat.x = x;
+  if (dt > 0) {
+    Hat.v += (Math.max(-9, Math.min(9, dx)) * 1.6 - Hat.a * 90 * dt - Hat.v * 4 * dt);
+    Hat.a = Math.max(-0.9, Math.min(0.7, Hat.a + Hat.v * dt));
+  }
+  let lift = 0, tilt = 0;
+  if (S.flinch > 0) lift = 7 * Math.sin(S.flinch / 150 * Math.PI);
+  if (S.mode === 'down') {
+    const k = Math.min(1, S.t / 1100);
+    lift = 52 * Math.sin(k * Math.PI); tilt = k * (Math.PI * 2 + 0.22);
+    if (S.t > 2850) tilt = 0.08;
+  }
+  if (flip) ctx.scale(-1, 1);   // de pompon blijft altijd aan dezelfde kant hangen
+  Art.drawHat(ctx, Hat.a, lift, flip ? -tilt : tilt);
+}
 // Op het titelscherm staat Sjaak lager, zodat zijn tekstballon onder de titel past
-const lower = () => $('title').hidden ? 0 : 24;
+const lower = () => $('title').hidden ? 0 : 21;
 function drawSjaak() {
   const pose = S.flinch > 0 ? POSE.hit : S.pose ?? POSE.idle;
   const cw = Art.heads.naturalWidth / 3, base = RIG[pose];
@@ -236,18 +255,18 @@ function drawSjaak() {
   ctx.translate((rig.h[0] - 80) * BODY, (rig.h[1] - FLOOR) * BODY);
   ctx.rotate(rig.h[2] + (S.mode === 'idle' ? wob * 0.03 : 0));
   ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -CHIN, HEAD, HEAD);
-  Art.accessory?.(ctx);
+  hat(x, flip);
   ctx.restore();
   inBody(Body.front);
   ctx.restore();
   // Uitroepteken boven de vuist die eraan komt
   if (S.mode === 'tell') {
     const [gx, gy] = rig.R.g, up = Math.abs(Math.sin(G.clock / 90)) * 3;
-    text('!', Math.max(8, Math.min(W - 8, x + side * (gx - 80) * BODY)), y + (gy - 40 - FLOOR) * BODY - up, 13, '#ffd23f', 'center', '#b3202a');
+    text('!', Math.max(8, Math.min(W - 8, x + side * ((gx - 80) * BODY + 11))), y + (gy - 40 - FLOOR) * BODY - up, 13, '#ffd23f', 'center', '#b3202a');
   }
   if (pose === POSE.down) for (let i = 0; i < 4; i++) {
     const a = G.clock / 300 + i * Math.PI / 2;
-    text('★', x + Math.cos(a) * 42, feet - 132 + Math.sin(a) * 6, 9, '#ffd23f');
+    text('★', x + Math.cos(a) * 42, feet - 128 + Math.sin(a) * 6, 9, '#ffd23f');
   }
 }
 function drawPlayer() {
@@ -264,14 +283,14 @@ function drawPlayer() {
   ctx.restore();
 }
 function bubble() {
-  const s = G.bubble.text; let size = 12;
+  const s = G.bubble.text; let size = 11;
   ctx.font = `${size}px PS2P, monospace`;
   let w = ctx.measureText(s).width;
   if (w > W - 30) { size = size * (W - 30) / w; w = W - 30; }
-  const y = Math.max(44, feet - 190 + lower()), h = 28, x = (W - w) / 2 - 9;
+  const y = Math.max(32 + inset, feet - 207 + lower()), h = 22, x = (W - w) / 2 - 9;
   ctx.fillStyle = '#14102b'; ctx.fillRect(x - 2, y, w + 22, h); ctx.fillRect(x, y - 2, w + 18, h + 4);
   ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w + 18, h);
-  for (let i = 0; i < 8; i++) { ctx.fillStyle = '#14102b'; ctx.fillRect(W / 2 + 8 - 2, y + h + i, 14 - i * 1.5, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 + 8, y + h + i - 1, Math.max(0, 10 - i * 1.5), 1.2); }
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = '#14102b'; ctx.fillRect(W / 2 + 8 - 2, y + h + i, 14 - i * 2, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 + 8, y + h + i - 1, Math.max(0, 10 - i * 2), 1.2); }
   text(s, W / 2, y + h / 2 + 1, size, '#14102b', 'center', null);
 }
 function bar(x, y, w, frac, col) {
@@ -283,9 +302,9 @@ let inset = 0;
 function hud() {
   const y = 9 + inset;
   text('JIJ', 7, y, 7, '#8fe388', 'left'); text('SJAAK', W - 7, y, 7, '#ff8a80', 'right');
-  bar(8, y + 7, 62, P.hp / MAXHP, P.hp <= 2 ? '#ff4b4b' : '#47c96b');
-  bar(W - 70, y + 7, 62, G.hp / G.maxHp, '#ff9d2e');
-  text('R' + G.round, W / 2, y + 1, 7, '#fff'); text(String(G.score), W / 2, y + 23, 10, '#ffd23f');
+  bar(8, y + 7, 54, P.hp / MAXHP, P.hp <= 2 ? '#ff4b4b' : '#47c96b');
+  bar(W - 62, y + 7, 54, G.hp / G.maxHp, '#ff9d2e');
+  text('R' + G.round, W / 2, y - 1, 7, '#fff'); text(String(G.score), W / 2, y + 11, 8, '#ffd23f');
 }
 // Pijl uit blokjes, want het lettertype heeft er geen
 function arrow(x, y, dir, u, col) {
@@ -307,7 +326,7 @@ function draw() {
   if (G.shake > 0 && !calm) ctx.translate(rand(-1, 1) * G.shake / 70, rand(-1, 1) * G.shake / 70);
   ctx.drawImage(bg, 0, 0);
   // kerstlampjes en sneeuw
-  const ly = 40 + inset + (H > 340 ? 14 : 4);
+  const ly = 34 + inset + (H > 340 ? 14 : 4);
   ctx.fillStyle = '#0e3d25';
   for (let x = 0; x < W; x += 2) ctx.fillRect(x, ly + Math.abs(Math.sin(x / 57 * Math.PI)) * 10, 2, 1);
   for (let i = 0; i < 16; i++) {

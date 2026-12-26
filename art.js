@@ -62,7 +62,7 @@ const Art = (() => {
 
   const SK = '#e9a878', SD = '#c47a50', HL = '#f8c9a0', GR = '#b9bcc8', RD = '#d42a35', RL = '#ff6a62', DK = '#1c1430';
 
-  // De speler van achteren, met kerstmuts. arms: 0 = dekking, 1 = linkse stoot, 2 = rechtse stoot
+  // De speler van achteren, met groene muts. arms: 0 = dekking, 1 = linkse stoot, 2 = rechtse stoot
   function player(arms) {
     const p = pen(96, 190), G = '#2fa85a', GL = '#7fe09a', oy = 40;
     const up = (s, gx, gy, hit) => { p.l(SK, s, 78 + oy, gx, gy + oy, 6); p.e(G, gx, gy + oy, hit ? 9 : 10); p.e(GL, gx - 3, gy - 4 + oy, 3); };
@@ -76,7 +76,7 @@ const Art = (() => {
     p.r(G, 24, 142, 48, 20); p.r('#fff', 24, 140, 48, 4); p.r('#1f7a45', 47, 154, 2, 8);
     p.e(SD, 48, 64 + oy, 8, 7);
     p.e('#6b4226', 48, 50 + oy, 15, 15); p.e(SK, 32, 52 + oy, 3, 4); p.e(SK, 64, 52 + oy, 3, 4);
-    p.e(RD, 48, 38 + oy, 15, 13); p.l(RD, 50, 27 + oy, 64, 34 + oy, 5); p.e(RL, 42, 31 + oy, 4, 3);
+    p.e('#1f8f4d', 48, 38 + oy, 15, 13); p.l('#1f8f4d', 50, 27 + oy, 64, 34 + oy, 5); p.e('#5fd08a', 42, 31 + oy, 4, 3);
     p.r('#fff', 31, 38 + oy, 34, 7); p.r('#d5dbe8', 31, 43 + oy, 34, 2);
     p.e('#fff', 67, 38 + oy, 5);
     return p.outline(DK);
@@ -112,8 +112,18 @@ const Art = (() => {
     return p.c;
   }
 
-  // accessory: optionele laag op het hoofd, een functie (ctx) => {} met (0,0) op de kin
-  const heads = new Image();
+  const heads = new Image(), hat = new Image();
   heads.src = 'sprites/sjaak-hoofd.png?v=3';
-  return { heads, accessory: null, player: [player(0), player(1), player(2)], background };
+  hat.src = 'sprites/kerstmuts.png?v=1';
+  // Kerstmuts op het hoofd, met (0,0) op de kin; links in de sheet de muts, rechts de slip met pompon.
+  // swing = uitslag van de pompon, lift = hoe hoog de muts loskomt, tilt = hoe scheef hij staat
+  function drawHat(ctx, swing, lift, tilt) {
+    const u = HEAD / 112, top = -CHIN;
+    ctx.save();
+    ctx.translate(0, top + 20 * u - lift); ctx.rotate(tilt); ctx.scale(u, u); ctx.translate(-56, -20);
+    ctx.save(); ctx.translate(88, -2); ctx.rotate(swing); ctx.drawImage(hat, 102, 0, 36, 52, -8, -8, 36, 52); ctx.restore();
+    ctx.drawImage(hat, 0, 0, 100, 56, 10, -20, 100, 56);
+    ctx.restore();
+  }
+  return { heads, drawHat, player: [player(0), player(1), player(2)], background };
 })();
