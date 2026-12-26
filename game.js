@@ -11,7 +11,7 @@ function resize() {
   H = Math.round(W * vh / w);
   K = Math.max(1, Math.ceil(w * Math.min(devicePixelRatio || 1, 3) / W));
   canvas.width = W * K; canvas.height = H * K;
-  feet = Math.round(H * 0.72);
+  feet = Math.round(H * 0.75);
   bg = Art.background(W, H, feet);
 }
 addEventListener('resize', resize); resize();
@@ -23,10 +23,10 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const S = { mode: 'title', t: 0, dur: 0 };             // Sjaak
 const P = { hp: MAXHP, dodge: 0, dir: 0, dodgeT: 0, punchT: 0, arm: 1, hurt: 0 }; // speler (tijden in ms, aftellend)
 const G = { on: false, paused: false, score: 0, round: 1, hp: 1, maxHp: 1, clock: 0, shake: 0, stop: 0, flash: 0, combo: 0, blocks: 0,
-  sinceOpen: 0, tutDodge: false, tutPunch: false, bubble: null, banner: null, fx: [], roundT: 0 };
+  sinceOpen: 0, tut: 0, tutPunch: false, bubble: null, banner: null, fx: [], roundT: 0 };
 
 const speed = () => Math.min(1 + 0.17 * (G.round - 1), 2.5);
-function go(mode, dur, extra) { Object.assign(S, { mode, t: 0, dur, hits: 0, done: false, flinch: 0 }, extra); }
+function go(mode, dur, extra) { Object.assign(S, { mode, t: 0, dur, hits: 0, done: false, flinch: 0, guard: 0 }, extra); }
 function say(text, ms = 1100) { G.bubble = { text, t: ms }; Sound.play('talk'); }
 function banner(text, ms, sub) { G.banner = { text, sub, t: ms, full: ms }; }
 function pop(text, x, y, col = '#fff') { G.fx.push({ text, x, y, vx: 0, vy: -0.03, t: 750, col }); }
@@ -43,7 +43,7 @@ function newRound() {
 function startGame() {
   Sound.unlock();
   // Elke beurt is er misschien een nieuwe speler, dus de uitleg komt telkens terug
-  Object.assign(G, { on: true, paused: false, tutDodge: false, tutPunch: false, score: 0, round: 1, combo: 0, fx: [], bubble: null, stop: 0, shake: 0, flash: 0 });
+  Object.assign(G, { on: true, paused: false, tut: 0, tutPunch: false, score: 0, round: 1, combo: 0, fx: [], bubble: null, stop: 0, shake: 0, flash: 0 });
   Object.assign(P, { hp: MAXHP, dodge: 0, punchT: 0, hurt: 0, dodgeT: 0 });
   show(null); newRound();
 }
@@ -52,14 +52,18 @@ function tell() {
   const r = Math.random();
   let kind = r < 0.55 ? 'jab' : 'big';
   if (G.round >= 2 && r > 0.8) kind = 'fake';
-  if (!G.tutDodge) kind = 'jab';
+  if (G.tut < 2) kind = G.tut ? 'big' : 'jab';
   const sp = speed();
-  if (kind === 'jab') { go('tell', 800 / sp, { kind, pose: POSE.jabTell }); say('Luuster!'); }
-  if (kind === 'big') { go('tell', 1100 / sp, { kind, pose: POSE.bigTell }); say("Pas d'r op!"); }
+  if (kind === 'jab') { go('tell', Math.max(480, 850 / sp), { kind, pose: POSE.jabTell }); say('Luuster!'); }
+  if (kind === 'big') { go('tell', Math.max(560, 1100 / sp), { kind, pose: POSE.bigTell }); say("Pas d'r op!"); }
   // Treuzelstoot: wie te vroeg wegduikt, krijgt hem alsnog
   if (kind === 'fake') { go('tell', rand(1300, 2100) / sp, { kind, pose: POSE.bigTell }); say('Maar maar maar...', 1900 / sp); }
-  S.flip = Math.random() < 0.5;
+  // De eerste twee stoten komen van twee kanten, daarna willekeurig
+  S.flip = G.tut === 1 ? !G.lastFlip : Math.random() < 0.5;
+  G.lastFlip = S.flip;
 }
+// Vuist rechts in beeld: naar links wegduiken, en andersom
+const safeDir = () => S.flip ? 1 : -1;
 function open(kind, ms) {
   G.sinceOpen = 0;
   go('open', ms / Math.sqrt(speed()), { kind, pose: kind === 'what' ? POSE.what : POSE.scoff, cap: kind === 'what' ? 7 : 5 });
@@ -67,16 +71,18 @@ function open(kind, ms) {
 }
 function strikeLands() {
   S.done = true;
-  if (P.dodgeT > 0) {
+  const dodging = P.dodgeT > 0;
+  if (dodging && P.dir === safeDir()) {
     const perfect = P.age < 230;
     add((perfect ? 200 : 100) * G.round);
     pop(perfect ? 'PERFECT!' : 'ONTWEKEN!', W / 2 + P.dir * 30, feet - 10, perfect ? '#ffd23f' : '#8fe388');
-    Sound.play('dodge'); S.evaded = true; G.tutDodge = true;
+    Sound.play('dodge'); S.evaded = true; G.tut++;
     return;
   }
   P.hp = Math.max(0, P.hp - (S.kind === 'jab' ? 1 : 2));
   P.hurt = 420; G.shake = 320; G.flash = 160; G.stop = 70; G.combo = 0;
   S.evaded = false;
+  if (dodging) { P.dodgeT = 0; pop('VERKEERDE KANT!', W / 2, feet - 10, '#ff8a80'); }
   Sound.play('ouch'); navigator.vibrate?.(120);
   sparks(W / 2, feet + 22, 14, ['#ffd23f', '#fff', '#ff6a62']);
   if (P.hp === 0) lose();
@@ -111,7 +117,7 @@ function punch() {
     if (G.hp <= 0) knockout();
     else if (S.hits >= S.cap) idle();
   } else if (S.mode === 'idle' || S.mode === 'tell') {
-    Sound.play('block'); pop('BLOK', x, y + 16, '#b9b2e6'); G.combo = 0;
+    S.guard = 260; Sound.play('block'); pop('BLOK', x, y + 16, '#b9b2e6'); G.combo = 0;
     if (S.mode === 'idle' && ++G.blocks >= 4) { G.blocks = 0; tell(); }   // wild rammen lokt een stoot uit
   }
 }
@@ -162,17 +168,19 @@ function update(dt) {
   P.rest = Math.max(0, (P.rest || 0) - dt);
   P.punchT = Math.max(0, P.punchT - dt); P.hurt = Math.max(0, P.hurt - dt);
   if (P.dodgeT > 0) { P.age += dt; P.dodgeT -= dt; if (P.dodgeT <= 0) { P.dodgeT = 0; P.rest = 110; } }
-  S.t += dt; S.flinch = Math.max(0, (S.flinch || 0) - dt); G.roundT += dt;
+  S.t += dt; S.flinch = Math.max(0, (S.flinch || 0) - dt); S.guard = Math.max(0, (S.guard || 0) - dt); G.roundT += dt;
 
   if (S.mode === 'intro' && S.t > S.dur) idle(400);
   else if (S.mode === 'idle' && S.t > S.dur) {
-    if (G.tutDodge && G.sinceOpen >= 2 && Math.random() < 0.45) open(pick(['what', 'scoff']), 1300);
+    if (G.tut >= 2 && G.sinceOpen >= 2 && Math.random() < 0.45) open(pick(['what', 'scoff']), 1300);
     else { G.sinceOpen++; tell(); }
   } else if (S.mode === 'tell') {
-    // Allereerste stoot: wacht tot de speler veegt
-    if (!G.tutDodge && P.dodgeT > 0 && S.t > 300) go('strike', 400, { kind: S.kind, pose: POSE.punch, flip: S.flip });
-    else if (G.tutDodge && S.t > S.dur) go('strike', 400, { kind: S.kind, pose: POSE.punch, flip: S.flip });
-    else if (!G.tutDodge) G.bubble = { text: 'Luuster!', t: 300 };
+    // Eerste twee stoten: wacht tot de speler de goede kant op veegt
+    const learning = G.tut < 2;
+    if (learning && P.dodgeT > 0 && P.dir !== safeDir() && !S.wrong) { S.wrong = true; pop('ANDERE KANT!', W / 2, feet - 10, '#ff8a80'); }
+    if (P.dodgeT <= 0) S.wrong = false;
+    if (learning ? P.dodgeT > 0 && P.dir === safeDir() && S.t > 300 : S.t > S.dur) go('strike', 400, { kind: S.kind, pose: POSE.punch });
+    else if (learning) G.bubble = { text: S.kind === 'jab' ? 'Luuster!' : "Pas d'r op!", t: 300 };
     if (S.mode === 'strike') Sound.play('swish');
   } else if (S.mode === 'strike') {
     if (!S.done && S.t > 130) strikeLands();
@@ -209,26 +217,34 @@ function drawSjaak() {
   let x = W / 2, y = feet + lower(), sc = 1;
   const wob = Math.sin(G.clock / 260);
   if (S.mode === 'idle' || S.mode === 'title' || S.mode === 'intro') { x += Math.sin(G.clock / 520) * 5; y += Math.round(Math.abs(wob) * -2); }
-  if (S.mode === 'tell') { x += Math.sin(G.clock / 18) * (S.kind === 'jab' ? 0.6 : 1.4); y -= 3; sc = 0.98; }
-  if (S.mode === 'strike') { const k = Math.min(1, S.t / 130); y += 22 * k; sc = 1 + 0.22 * k; }
+  const side = S.flip ? -1 : 1;
+  if (S.mode === 'tell') { x += side * 7 * Math.min(1, S.t / 150) + Math.sin(G.clock / 18) * (S.kind === 'jab' ? 0.6 : 1.4); y -= 3; sc = 0.98; }
+  if (S.mode === 'strike') { const k = Math.min(1, S.t / 130); y += 22 * k; x += side * 7 * (1 - k); sc = 1 + 0.22 * k; }
   if (S.flinch > 0) { x += S.flip ? 5 : -5; y -= 2; }
   if (pose === POSE.win) y -= Math.abs(Math.sin(G.clock / 170)) * 9;
   shadow(W / 2 + (x - W / 2), feet + lower() + 1, 40);
-  const flip = (S.mode === 'tell' || S.mode === 'strike' || S.flinch > 0) && S.flip && pose !== POSE.jabTell;
+  const flip = (S.mode === 'tell' || S.mode === 'strike' || S.flinch > 0) && S.flip;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -sc : sc, sc);
-  ctx.drawImage(Art.body[pose], -80, -146);
+  if (S.guard > 200) ctx.translate(0, -2);
+  const layer = (normal, block) => ctx.drawImage(S.guard > 0 && block[pose] || normal[pose], -80 * BODY, -146 * BODY, CELL * BODY, CELL * BODY);
+  layer(Art.body, Art.blockBody);
   ctx.save();
-  ctx.translate(rig.h[0] - 80, rig.h[1] - 146);
+  ctx.translate((rig.h[0] - 80) * BODY, (rig.h[1] - 146) * BODY);
   ctx.rotate(rig.h[2] + (S.mode === 'idle' ? wob * 0.03 : 0));
   if (cw) ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -CHIN, HEAD, HEAD);
   Art.accessory?.(ctx);
   ctx.restore();
-  ctx.drawImage(Art.gloves[pose], -80, -146);
+  layer(Art.gloves, Art.blockGloves);
   ctx.restore();
+  // Uitroepteken boven de vuist die eraan komt
+  if (S.mode === 'tell') {
+    const [gx, gy, r] = rig.R, up = Math.abs(Math.sin(G.clock / 90)) * 3;
+    text('!', Math.max(8, Math.min(W - 8, x + side * (gx - 80) * BODY)), y + (gy - r - (rig.finger ? 24 : 9) - 146) * BODY - up, 13, '#ffd23f', 'center', '#b3202a');
+  }
   if (pose === POSE.down) for (let i = 0; i < 4; i++) {
     const a = G.clock / 300 + i * Math.PI / 2;
-    text('★', x + Math.cos(a) * 34, feet - 116 + Math.sin(a) * 6, 9, '#ffd23f');
+    text('★', x + Math.cos(a) * 42, feet - 132 + Math.sin(a) * 6, 9, '#ffd23f');
   }
 }
 function drawPlayer() {
@@ -238,7 +254,7 @@ function drawPlayer() {
   if (P.hurt > 0) { y += 8; x += Math.sin(G.clock / 20) * 3; }
   if (S.mode === 'win') y += Math.min(80, S.t / 7);
   const arm = P.punchT > 70 ? P.arm : 0;
-  if (arm) y = Math.min(y, feet + 14 + 6 * (P.punchT < 110));   // uitval: handschoen raakt het gezicht
+  if (arm) y = Math.min(y, feet + 8 + 6 * (P.punchT < 110));   // uitval: handschoen raakt het gezicht
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   if (P.hurt > 0 && Math.floor(P.hurt / 60) % 2) ctx.globalAlpha = 0.5;
   ctx.drawImage(Art.player[arm], -48, -112);
@@ -249,7 +265,7 @@ function bubble() {
   ctx.font = `${size}px PS2P, monospace`;
   let w = ctx.measureText(s).width;
   if (w > W - 30) { size = size * (W - 30) / w; w = W - 30; }
-  const y = Math.max(44, feet - 178 + lower()), h = 28, x = (W - w) / 2 - 9;
+  const y = Math.max(44, feet - 190 + lower()), h = 28, x = (W - w) / 2 - 9;
   ctx.fillStyle = '#14102b'; ctx.fillRect(x - 2, y, w + 22, h); ctx.fillRect(x, y - 2, w + 18, h + 4);
   ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w + 18, h);
   for (let i = 0; i < 8; i++) { ctx.fillStyle = '#14102b'; ctx.fillRect(W / 2 + 8 - 2, y + h + i, 14 - i * 1.5, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 + 8, y + h + i - 1, Math.max(0, 10 - i * 1.5), 1.2); }
@@ -268,10 +284,19 @@ function hud() {
   bar(W - 70, y + 7, 62, G.hp / G.maxHp, '#ff9d2e');
   text('R' + G.round, W / 2, y + 1, 7, '#fff'); text(String(G.score), W / 2, y + 23, 10, '#ffd23f');
 }
-function hint(a, b) {
+// Pijl uit blokjes, want het lettertype heeft er geen
+function arrow(x, y, dir, u, col) {
+  for (const [c, o] of [['#14102b', 1], [col, 0]]) {
+    ctx.fillStyle = c;
+    const r = (a, b, w, h) => ctx.fillRect(x + (dir > 0 ? a : -a - w) * u - o, y + b * u - o, w * u + 2 * o, h * u + 2 * o);
+    r(-4, -1, 5, 2); for (let i = 0; i < 4; i++) r(i, i - 4, 1, 8 - 2 * i);
+  }
+}
+function hint(a, b, dir) {
   const y = feet + 14, blink = Math.floor(G.clock / 250) % 2;
   ctx.fillStyle = 'rgba(20,16,43,.9)'; ctx.fillRect(8, y - 14, W - 16, 38);
   text(a, W / 2, y - 1, 13, blink ? '#ffd23f' : '#fff'); text(b, W / 2, y + 15, 7, '#fff');
+  if (dir) arrow(W / 2 + dir * (52 + blink * 3), y - 2, dir, 2, '#ffd23f');
 }
 function draw() {
   ctx.setTransform(K, 0, 0, K, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -300,7 +325,12 @@ function draw() {
   if (G.flash > 0) { ctx.fillStyle = `rgba(255,40,40,${G.flash / 400})`; ctx.fillRect(0, 0, W, H); }
   if (!G.on) return;
   hud();
-  if (S.mode === 'tell' && !G.tutDodge && S.t > 300) hint('← VEEG →', 'opzij om te ontwijken');
+  if (S.mode === 'tell' && S.t > 150) {
+    if (G.tut < 2) hint('VEEG', 'weg van zijn vuist', safeDir());
+    else if (G.round === 1) {   // in ronde 1 wijst een pijl nog de goede kant op
+      arrow(W / 2 + safeDir() * (62 + Math.sin(G.clock / 80) * 5), feet + 30, safeDir(), 4, '#ffd23f');
+    }
+  }
   if (S.mode === 'open' && !G.tutPunch) hint('TIK TIK TIK!', 'nu kun je hem raken');
   if (G.banner) {
     const b = G.banner, y = feet - 34, long = b.text.length > 8;

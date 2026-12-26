@@ -2,19 +2,22 @@
 // De hoofden komen uit sprites/sjaak-hoofd.png (3x3 vakken in de volgorde van POSE).
 const POSE = { idle: 0, jabTell: 1, bigTell: 2, punch: 3, scoff: 4, what: 5, hit: 6, down: 7, win: 8 };
 const CELL = 160;   // vak van het lijf: midden x = 80, voeten y = 146
-const HEAD = 74;    // hoogte van een hoofd-vak in spelpixels
-const CHIN = 70;    // hoogte van de kin binnen dat vak
-// Per houding: kin (x, y), draaiing van het hoofd en de handschoenen (x, y, straal)
+const HEAD = 100;   // hoogte van een hoofd-vak in spelpixels, bewust veel te groot voor zijn lijf
+const CHIN = 94;    // hoogte van de kin binnen dat vak
+const BODY = 0.86;  // schaal van lijf en handschoenen
+// Per houding: kin (x, y), draaiing van het hoofd en de handschoenen (x, y, straal).
+// front = onderarmen voor het gezicht langs; block = waar de handschoenen heen gaan als hij een stoot blokt.
+// De stoot komt altijd van R (rechts in beeld); voor links spiegelt het spel de hele houding.
 const RIG = [
-  { h: [80, 78, 0], L: [51, 86, 11], R: [109, 86, 11] },
-  { h: [78, 77, -.05], L: [52, 90, 11], R: [122, 48, 10], finger: 1 },
-  { h: [74, 80, -.08], L: [48, 90, 11], R: [138, 66, 15] },
-  { h: [84, 80, .06], L: [44, 92, 11], R: [70, 100, 24] },
-  { h: [80, 76, .05], L: [18, 80, 11], R: [142, 80, 11] },
-  { h: [78, 79, -.12], L: [44, 108, 11], R: [119, 56, 11] },
-  { h: [90, 77, .22], L: [32, 104, 11], R: [126, 98, 11] },
-  { h: [80, 100, .1], L: [38, 134, 11], R: [122, 134, 11], sit: 1 },
-  { h: [80, 78, 0], L: [34, 34, 11], R: [126, 34, 11] }
+  { h: [80, 78, 0], L: [58, 74, 13], R: [102, 74, 13], front: 'LR', block: { L: [63, 42, 15], R: [97, 42, 15] } },
+  { h: [76, 77, -.05], L: [56, 76, 13], R: [139, 40, 12], front: 'L', finger: 1, block: { L: [68, 44, 15] } },
+  { h: [70, 80, -.08], L: [50, 78, 13], R: [142, 58, 17], front: 'L', block: { L: [62, 46, 15] } },
+  { h: [74, 78, -.06], L: [40, 92, 12], R: [106, 100, 26] },
+  { h: [80, 76, .05], L: [15, 84, 12], R: [145, 84, 12] },
+  { h: [76, 79, -.12], L: [44, 110, 12], R: [130, 46, 12] },
+  { h: [88, 77, .2], L: [30, 106, 12], R: [128, 100, 12] },
+  { h: [80, 100, .1], L: [34, 134, 12], R: [126, 134, 12], sit: 1 },
+  { h: [80, 78, 0], L: [20, 22, 12], R: [140, 22, 12] }
 ];
 
 const Art = (() => {
@@ -54,6 +57,14 @@ const Art = (() => {
   // Sjaaks huid, afgestemd op zijn portret
   const SJ = '#f67a4c', SJD = '#c4463f', SJL = '#feae70', EDGE = '#4a1030';
 
+  // Bovenarm en onderarm; upper = false tekent alleen de onderarm
+  function arm(p, o, k, upper) {
+    const [sx, d] = k === 'L' ? [54, -1] : [106, 1], g = o[k], sy = o.sit ? 109 : 87;
+    const mx = (sx + g[0]) / 2 + d * (o.front?.includes(k) ? 13 : 6), my = o.front?.includes(k) ? 104 : (sy + g[1]) / 2 + 6;
+    if (upper) { p.l(SJD, sx, sy + 2, mx, my + 2, 7); p.l(SJ, sx, sy, mx, my, 6); p.l(SJL, sx - 1, sy - 3, mx - 1, my - 3, 2); }
+    p.l(SJD, mx, my + 2, g[0], g[1] + 2, 6); p.l(SJ, mx, my, g[0], g[1], 5);
+    p.l(SJL, mx - 1, my - 2, (mx + g[0]) / 2 - 1, (my + g[1]) / 2 - 2, 1);
+  }
   // Lijf met nek en armen, zonder hoofd en handschoenen
   function body(o) {
     const p = pen(CELL, CELL), dy = o.sit ? 22 : 0, W = '#f3f1ea', WS = '#cfccd6';
@@ -75,16 +86,12 @@ const Art = (() => {
     p.r(RD, 55, 108 + dy, 50, o.sit ? 12 : 13); p.r('#a11c28', 98, 108 + dy, 7, o.sit ? 12 : 13);
     if (!o.sit) { p.r(RD, 55, 120, 23, 6); p.r(RD, 82, 120, 23, 6); }
     p.r('#fff', 55, 106 + dy, 50, 4);
-    for (const [sx, g, d] of [[54, o.L, -1], [106, o.R, 1]]) {
-      const sy = 87 + dy, mx = (sx + g[0]) / 2 + d * 6, my = (sy + g[1]) / 2 + 6;
-      p.l(SJD, sx, sy + 2, mx, my + 2, 7); p.l(SJD, mx, my + 2, g[0], g[1] + 2, 6);
-      p.l(SJ, sx, sy, mx, my, 6); p.l(SJ, mx, my, g[0], g[1], 5);
-      p.l(SJL, sx - 1, sy - 3, mx - 1, my - 3, 2); p.l(SJL, mx - 1, my - 2, (mx + g[0]) / 2 - 1, (my + g[1]) / 2 - 2, 1);
-    }
+    arm(p, o, 'L', true); arm(p, o, 'R', true);
     return p.outline(EDGE);
   }
   function gloves(o) {
     const p = pen(CELL, CELL);
+    for (const k of o.front || '') arm(p, o, k, false);
     if (o.finger) { p.r(SJ, o.R[0] - 3, o.R[1] - 21, 6, 14); p.r(SJL, o.R[0] - 2, o.R[1] - 20, 2, 9); }
     for (const [x, y, r] of [o.L, o.R]) {
       p.e('#a11c28', x, y, r); p.e(RD, x - 1, y - 1, r - 1); p.e(RL, x - r * .3, y - r * .4, r * .35);
@@ -145,5 +152,6 @@ const Art = (() => {
   // accessory: optionele laag op het hoofd, een functie (ctx) => {} met (0,0) op de kin
   const heads = new Image();
   heads.src = 'sprites/sjaak-hoofd.png?v=3';
-  return { heads, body: RIG.map(body), gloves: RIG.map(gloves), accessory: null, player: [player(0), player(1), player(2)], background };
+  return { heads, body: RIG.map(body), gloves: RIG.map(gloves),
+    blockBody: RIG.map(o => o.block && body({ ...o, ...o.block })), blockGloves: RIG.map(o => o.block && gloves({ ...o, ...o.block })), accessory: null, player: [player(0), player(1), player(2)], background };
 })();
