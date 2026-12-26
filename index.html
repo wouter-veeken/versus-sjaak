@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14102b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Versus Sjaak</title>
+<meta property="og:title" content="Versus Sjaak">
+<meta property="og:description" content="Durf jij het op te nemen tegen Sjaak?">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥊</text></svg>">
+<link rel="preload" href="fonts/PressStart2P.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<main id="stage">
+  <canvas id="game" aria-label="Boksring met Sjaak"></canvas>
+
+  <button id="mute" type="button" aria-label="Geluid aan of uit">♪</button>
+
+  <section id="title" class="screen">
+    <h1><small>VERSUS</small>SJAAK</h1>
+    <div class="bottom">
+      <ul class="how">
+        <li><b>VEEG</b> opzij om te ontwijken</li>
+        <li><b>TIK</b> om te slaan</li>
+      </ul>
+      <button id="start" type="button" class="big">VECHTEN!</button>
+      <button id="showScores" type="button">HIGHSCORES</button>
+    </div>
+  </section>
+
+  <section id="over" class="screen panel" hidden>
+    <h2>SJAAK WINT!</h2>
+    <p id="overScore" class="score"></p>
+    <p id="overRank"></p>
+    <form id="saveForm">
+      <label for="name">Wie ben je?</label>
+      <div id="names"></div>
+      <input id="name" placeholder="Nieuwe naam" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" required>
+      <button type="submit" class="big">OPSLAAN</button>
+    </form>
+    <button id="skip" type="button">NIET OPSLAAN</button>
+  </section>
+
+  <section id="scores" class="screen panel" hidden>
+    <h2>HIGHSCORES</h2>
+    <ol id="list"></ol>
+    <p id="scoreNote">Nog geen scores. Wie durft?</p>
+    <button id="again" type="button" class="big">VOLGENDE!</button>
+    <button id="home" type="button">TERUG</button>
+  </section>
+
+  <section id="pause" class="screen panel" hidden>
+    <h2>PAUZE</h2>
+    <button id="resume" type="button" class="big">VERDER</button>
+  </section>
+</main>
+<script src="art.js?v=1"></script>
+<script src="audio.js?v=1"></script>
+<script src="scores.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
