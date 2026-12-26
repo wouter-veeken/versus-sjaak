@@ -1,9 +1,9 @@
 // Alle pixel-art. Sjaak bestaat uit losse lagen: lijf, hoofd, accessoire en handschoenen.
-// De hoofden komen uit sprites/sjaak-hoofd.png (3x3 vakken, transparant, kin onderaan het vak);
-// ontbreekt dat bestand, dan tekenen we hieronder tijdelijke hoofden in dezelfde indeling.
+// De hoofden komen uit sprites/sjaak-hoofd.png (3x3 vakken in de volgorde van POSE).
 const POSE = { idle: 0, jabTell: 1, bigTell: 2, punch: 3, scoff: 4, what: 5, hit: 6, down: 7, win: 8 };
 const CELL = 160;   // vak van het lijf: midden x = 80, voeten y = 146
-const HEAD = 64;    // hoogte van een hoofd-vak in spelpixels
+const HEAD = 74;    // hoogte van een hoofd-vak in spelpixels
+const CHIN = 70;    // hoogte van de kin binnen dat vak
 // Per houding: kin (x, y), draaiing van het hoofd en de handschoenen (x, y, straal)
 const RIG = [
   { h: [80, 78, 0], L: [51, 86, 11], R: [109, 86, 11] },
@@ -51,75 +51,45 @@ const Art = (() => {
 
   const SK = '#e9a878', SD = '#c47a50', HL = '#f8c9a0', GR = '#b9bcc8', RD = '#d42a35', RL = '#ff6a62', DK = '#1c1430';
 
-  function head(p, x, y, face) {
-    p.e(SD, x - 15, y + 1, 4, 5); p.e(SD, x + 15, y + 1, 4, 5);
-    p.e(GR, x, y - 2, 15, 15);
-    p.e(SK, x, y + 2, 14, 15);
-    p.e(HL, x - 4, y - 8, 7, 4);
-    p.r(GR, x - 15, y - 6, 4, 9); p.r(GR, x + 11, y - 6, 4, 9);
-    const ey = y, brow = '#83869a';
-    if (face === 'ko') {
-      for (const s of [-6, 6]) for (let i = -2; i <= 2; i++) { p.r(DK, x + s + i, ey + i, 1, 1); p.r(DK, x + s + i, ey - i, 1, 1); }
-    } else if (face === 'hit' || face === 'happy') {
-      p.r(DK, x - 9, ey, 6, 2); p.r(DK, x + 3, ey, 6, 2);
-    } else {
-      p.r('#fff', x - 9, ey - 2, 6, 5); p.r('#fff', x + 3, ey - 2, 6, 5);
-      p.r(DK, x - 6, ey - 1, 2, 3); p.r(DK, x + 4, ey - 1, 2, 3);
-    }
-    if (face === 'angry') { for (let i = 0; i < 7; i++) { p.r(brow, x - 10 + i, ey - 6 + i / 2, 1, 3); p.r(brow, x + 9 - i, ey - 6 + i / 2, 1, 3); } }
-    else { const up = face === 'what' ? 4 : 0; p.r(brow, x - 10, ey - 5 - up, 7, 2); p.r(brow, x + 3, ey - 5, 7, 2); }
-    p.e(SD, x, y + 5, 4, 3); p.e(HL, x - 1, y + 4, 2, 1);
-    if (face === 'shout' || face === 'angry') { p.e('#5a1020', x, y + 12, 6, 3); p.r('#fff', x - 4, y + 9, 8, 2); }
-    else if (face === 'happy') { p.e('#5a1020', x, y + 11, 7, 4); p.r('#fff', x - 6, y + 9, 12, 2); }
-    else if (face === 'hit') { p.e('#5a1020', x + 4, y + 12, 5, 3); }
-    else if (face === 'what') p.e('#5a1020', x, y + 12, 2, 2);
-    else p.r('#7a3428', x - 5, y + 11, 10, 2);
-  }
+  // Sjaaks huid, afgestemd op zijn portret
+  const SJ = '#f67a4c', SJD = '#c4463f', SJL = '#feae70', EDGE = '#4a1030';
 
-  function fallbackHeads() {
-    const sheet = mk(HEAD * 3, HEAD * 3), sx = sheet.getContext('2d');
-    ['idle', 'shout', 'angry', 'angry', 'shout', 'what', 'hit', 'ko', 'happy'].forEach((f, i) => {
-      const p = pen(40, 40); head(p, 20, 20, f);
-      sx.imageSmoothingEnabled = false;
-      sx.drawImage(p.outline(DK), 1, 1, 38, 38, i % 3 * HEAD, Math.floor(i / 3) * HEAD + 2, HEAD, HEAD);
-    });
-    return sheet;
-  }
   // Lijf met nek en armen, zonder hoofd en handschoenen
   function body(o) {
     const p = pen(CELL, CELL), dy = o.sit ? 22 : 0, W = '#f3f1ea', WS = '#cfccd6';
     if (o.sit) {
-      p.l(SK, 66, 136, 40, 140, 8); p.l(SK, 94, 136, 120, 140, 8);
+      p.l(SJ, 66, 136, 40, 140, 8); p.l(SJ, 94, 136, 120, 140, 8);
       p.e('#2b2b3d', 32, 138, 8, 9); p.e('#2b2b3d', 128, 138, 8, 9);
     } else {
-      p.l(SD, 69, 118, 63, 134, 7); p.l(SD, 91, 118, 97, 134, 7);
-      p.l(SK, 68, 118, 62, 134, 6); p.l(SK, 90, 118, 96, 134, 6);
+      p.l(SJD, 69, 118, 63, 134, 7); p.l(SJD, 91, 118, 97, 134, 7);
+      p.l(SJ, 68, 118, 62, 134, 6); p.l(SJ, 90, 118, 96, 134, 6);
       p.r('#fff', 55, 129, 15, 4); p.r('#fff', 90, 129, 15, 4);
       p.r('#2b2b3d', 53, 132, 18, 14); p.r('#2b2b3d', 89, 132, 18, 14);
       p.r('#4b4b66', 55, 134, 3, 8); p.r('#4b4b66', 91, 134, 3, 8);
     }
-    p.l(SD, 80, 78 + dy, o.h[0], o.h[1] - 6, 10);
-    p.e(SK, 80, 86 + dy, 29, 9);
+    p.l(SJD, 80, 78 + dy, o.h[0], o.h[1] - 6, 10);
+    p.e(SJ, 80, 86 + dy, 29, 9);
     p.e(WS, 80, 100 + dy, 25, 16); p.e(W, 78, 98 + dy, 23, 16);
     p.r(W, 62, 80 + dy, 7, 14); p.r(W, 91, 80 + dy, 7, 14);
-    p.e(SK, 80, 82 + dy, 11, 7);
+    p.e(SJ, 80, 82 + dy, 11, 7); p.e(SJD, o.h[0], o.h[1] + 1, 13, 5);
     p.r(RD, 55, 108 + dy, 50, o.sit ? 12 : 13); p.r('#a11c28', 98, 108 + dy, 7, o.sit ? 12 : 13);
     if (!o.sit) { p.r(RD, 55, 120, 23, 6); p.r(RD, 82, 120, 23, 6); }
     p.r('#fff', 55, 106 + dy, 50, 4);
     for (const [sx, g, d] of [[54, o.L, -1], [106, o.R, 1]]) {
       const sy = 87 + dy, mx = (sx + g[0]) / 2 + d * 6, my = (sy + g[1]) / 2 + 6;
-      p.l(SD, sx, sy + 2, mx, my + 2, 7); p.l(SD, mx, my + 2, g[0], g[1] + 2, 6);
-      p.l(SK, sx, sy, mx, my, 6); p.l(SK, mx, my, g[0], g[1], 5);
+      p.l(SJD, sx, sy + 2, mx, my + 2, 7); p.l(SJD, mx, my + 2, g[0], g[1] + 2, 6);
+      p.l(SJ, sx, sy, mx, my, 6); p.l(SJ, mx, my, g[0], g[1], 5);
+      p.l(SJL, sx - 1, sy - 3, mx - 1, my - 3, 2); p.l(SJL, mx - 1, my - 2, (mx + g[0]) / 2 - 1, (my + g[1]) / 2 - 2, 1);
     }
-    return p.outline(DK);
+    return p.outline(EDGE);
   }
   function gloves(o) {
     const p = pen(CELL, CELL);
-    if (o.finger) { p.r(SK, o.R[0] - 3, o.R[1] - 21, 6, 14); p.r(HL, o.R[0] - 2, o.R[1] - 20, 2, 9); }
+    if (o.finger) { p.r(SJ, o.R[0] - 3, o.R[1] - 21, 6, 14); p.r(SJL, o.R[0] - 2, o.R[1] - 20, 2, 9); }
     for (const [x, y, r] of [o.L, o.R]) {
       p.e('#a11c28', x, y, r); p.e(RD, x - 1, y - 1, r - 1); p.e(RL, x - r * .3, y - r * .4, r * .35);
     }
-    return p.outline(DK);
+    return p.outline(EDGE);
   }
 
   // De speler van achteren, met kerstmuts. arms: 0 = dekking, 1 = linkse stoot, 2 = rechtse stoot
@@ -173,10 +143,7 @@ const Art = (() => {
   }
 
   // accessory: optionele laag op het hoofd, een functie (ctx) => {} met (0,0) op de kin
-  const art = { heads: fallbackHeads(), body: RIG.map(body), gloves: RIG.map(gloves), accessory: null,
-    player: [player(0), player(1), player(2)], background, custom: false };
-  const img = new Image();
-  img.onload = () => { art.heads = img; art.custom = true; };
-  img.src = 'sprites/sjaak-hoofd.png?v=1';
-  return art;
+  const heads = new Image();
+  heads.src = 'sprites/sjaak-hoofd.png?v=2';
+  return { heads, body: RIG.map(body), gloves: RIG.map(gloves), accessory: null, player: [player(0), player(1), player(2)], background };
 })();

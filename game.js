@@ -100,7 +100,7 @@ function punch() {
   if (P.dodgeT > 0) { if (S.mode !== 'open') return; P.dodgeT = 0; }
   if (S.mode === 'intro' || S.mode === 'down') return;
   P.punchT = 210; P.arm = 3 - P.arm;
-  const x = W / 2 + (P.arm === 1 ? -9 : 9), y = feet - 92;
+  const x = W / 2 + (P.arm === 1 ? -9 : 9), y = feet - 98;
   if (S.mode === 'open') {
     G.tutPunch = true; S.hits++; G.hp--; G.combo++; S.flinch = 150; S.flip = P.arm === 1;
     const pts = (S.kind === 'what' ? 100 : 50) * G.round + Math.min(G.combo, 20) * 5;
@@ -203,7 +203,7 @@ function text(s, x, y, size, col = '#fff', align = 'center', edge = '#14102b') {
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(10,8,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y, w, w / 6, 0, 0, 7); ctx.fill(); }
 function drawSjaak() {
   const pose = S.flinch > 0 ? POSE.hit : S.pose ?? POSE.idle;
-  const cw = Art.heads.width / 3, rig = RIG[pose];
+  const cw = Art.heads.naturalWidth / 3, rig = RIG[pose];
   let x = W / 2, y = feet, sc = 1;
   const wob = Math.sin(G.clock / 260);
   if (S.mode === 'idle' || S.mode === 'title' || S.mode === 'intro') { x += Math.sin(G.clock / 520) * 5; y += Math.round(Math.abs(wob) * -2); }
@@ -219,16 +219,14 @@ function drawSjaak() {
   ctx.save();
   ctx.translate(rig.h[0] - 80, rig.h[1] - 146);
   ctx.rotate(rig.h[2] + (S.mode === 'idle' ? wob * 0.03 : 0));
-  ctx.imageSmoothingEnabled = Art.custom; ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -HEAD, HEAD, HEAD);
-  ctx.imageSmoothingEnabled = false;
+  if (cw) ctx.drawImage(Art.heads, pose % 3 * cw, Math.floor(pose / 3) * cw, cw, cw, -HEAD / 2, -CHIN, HEAD, HEAD);
   Art.accessory?.(ctx);
   ctx.restore();
   ctx.drawImage(Art.gloves[pose], -80, -146);
   ctx.restore();
   if (pose === POSE.down) for (let i = 0; i < 4; i++) {
     const a = G.clock / 300 + i * Math.PI / 2;
-    text('★', x + Math.cos(a) * 34, feet - 104 + Math.sin(a) * 6, 9, '#ffd23f');
+    text('★', x + Math.cos(a) * 34, feet - 116 + Math.sin(a) * 6, 9, '#ffd23f');
   }
 }
 function drawPlayer() {
@@ -249,7 +247,7 @@ function bubble() {
   ctx.font = `${size}px PS2P, monospace`;
   let w = ctx.measureText(s).width;
   if (w > W - 30) { size = size * (W - 30) / w; w = W - 30; }
-  const y = Math.max(44, feet - 172), h = 28, x = (W - w) / 2 - 9;
+  const y = Math.max(44, feet - 178), h = 28, x = (W - w) / 2 - 9;
   ctx.fillStyle = '#14102b'; ctx.fillRect(x - 2, y, w + 22, h); ctx.fillRect(x, y - 2, w + 18, h + 4);
   ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w + 18, h);
   for (let i = 0; i < 8; i++) { ctx.fillStyle = '#14102b'; ctx.fillRect(W / 2 + 8 - 2, y + h + i, 14 - i * 1.5, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 + 8, y + h + i - 1, Math.max(0, 10 - i * 1.5), 1.2); }
