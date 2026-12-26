@@ -1,4 +1,4 @@
-# Versus Sjaak
+# Sjaak Attaack
 
 Een klein kerst-boksspel voor op de telefoon. Veeg opzij om te ontwijken, tik om te slaan.
 

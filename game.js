@@ -201,17 +201,19 @@ function text(s, x, y, size, col = '#fff', align = 'center', edge = '#14102b') {
   ctx.fillStyle = col; ctx.fillText(s, x, y);
 }
 function shadow(x, y, w) { ctx.fillStyle = 'rgba(10,8,40,.35)'; ctx.beginPath(); ctx.ellipse(x, y, w, w / 6, 0, 0, 7); ctx.fill(); }
+// Op het titelscherm staat Sjaak lager, zodat zijn tekstballon onder de titel past
+const lower = () => $('title').hidden ? 0 : 24;
 function drawSjaak() {
   const pose = S.flinch > 0 ? POSE.hit : S.pose ?? POSE.idle;
   const cw = Art.heads.naturalWidth / 3, rig = RIG[pose];
-  let x = W / 2, y = feet, sc = 1;
+  let x = W / 2, y = feet + lower(), sc = 1;
   const wob = Math.sin(G.clock / 260);
   if (S.mode === 'idle' || S.mode === 'title' || S.mode === 'intro') { x += Math.sin(G.clock / 520) * 5; y += Math.round(Math.abs(wob) * -2); }
   if (S.mode === 'tell') { x += Math.sin(G.clock / 18) * (S.kind === 'jab' ? 0.6 : 1.4); y -= 3; sc = 0.98; }
   if (S.mode === 'strike') { const k = Math.min(1, S.t / 130); y += 22 * k; sc = 1 + 0.22 * k; }
   if (S.flinch > 0) { x += S.flip ? 5 : -5; y -= 2; }
   if (pose === POSE.win) y -= Math.abs(Math.sin(G.clock / 170)) * 9;
-  shadow(W / 2 + (x - W / 2), feet + 1, 40);
+  shadow(W / 2 + (x - W / 2), feet + lower() + 1, 40);
   const flip = (S.mode === 'tell' || S.mode === 'strike' || S.flinch > 0) && S.flip && pose !== POSE.jabTell;
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y)); ctx.scale(flip ? -sc : sc, sc);
@@ -247,7 +249,7 @@ function bubble() {
   ctx.font = `${size}px PS2P, monospace`;
   let w = ctx.measureText(s).width;
   if (w > W - 30) { size = size * (W - 30) / w; w = W - 30; }
-  const y = Math.max(44, feet - 178), h = 28, x = (W - w) / 2 - 9;
+  const y = Math.max(44, feet - 178 + lower()), h = 28, x = (W - w) / 2 - 9;
   ctx.fillStyle = '#14102b'; ctx.fillRect(x - 2, y, w + 22, h); ctx.fillRect(x, y - 2, w + 18, h + 4);
   ctx.fillStyle = '#fff'; ctx.fillRect(x, y, w + 18, h);
   for (let i = 0; i < 8; i++) { ctx.fillStyle = '#14102b'; ctx.fillRect(W / 2 + 8 - 2, y + h + i, 14 - i * 1.5, 1.2); ctx.fillStyle = '#fff'; ctx.fillRect(W / 2 + 8, y + h + i - 1, Math.max(0, 10 - i * 1.5), 1.2); }
